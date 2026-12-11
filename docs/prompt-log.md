@@ -1,0 +1,24 @@
+# Prompt & Decision Log (trimmed)
+
+How AI was steered on this build, and where its suggestions were overridden.
+
+## Session 1 — scoping and spec (Claude, chat)
+
+1. **Prompt:** "Here's the take-home, business context and CSV. Which track should we do?"
+   **Outcome:** Chose Track B. The stakeholder questions are aggregations (sums, averages,
+   rates, rankings), and retrieval can't reliably answer those. Showing the SQL is what makes
+   answers checkable, and checkable answers are what "trust" means here.
+2. **Prompt:** "Anything we should ask for clarification?"
+   **Outcome:** Profiling found that pandas silently drops region `NA` (25% of rows). It also found
+   that the FX rate in the briefing points the wrong way for how the data was generated, and that
+   account_id ↔ account_name is many-to-many. We sent six questions to the hiring team, each with a
+   default. There was no reply, so we built on the defaults.
+3. **Prompt:** "Go with the assumptions; write the specs and CLAUDE.md."
+   **Override of our own earlier defaults after checking data:**
+   - Account key changed from account_name to account_id. Names are 200 reused labels over 3,815 IDs.
+   - Ambiguous dates changed from month-first to day-first. In the dash format, 151 rows have day > 12
+     and none have month > 12.
+   Both are recorded with evidence in `specs/00-assumptions.md`.
+
+## Session 2 — build (Claude Code)
+<!-- Append: prompt → what the AI produced → what you kept, changed or rejected and why. -->

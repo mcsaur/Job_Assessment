@@ -1,0 +1,63 @@
+# 03 — Natural-Language Query Agent Contract
+
+## Goal
+A finance user types a question in plain English. The system answers with a **SQL query over
+the cleaned DuckDB views** and runs it. It shows the question, the SQL, the result rows and the
+assumptions applied. **The LLM writes SQL. It never writes the numbers.** Every figure shown comes from
+DuckDB, so it can be checked by re-running the SQL.
+
+## CLI (single command)
+```
+python -m app                       # build DB if missing, then interactive prompt (blank line / "exit" quits)
+python -m app ask "<question>"      # answer one question, exit 0
+python -m app build                 # (re)run the pipeline from spec 01
+```
+Output format:
+```
+Q: <question>
+SQL:
+  <generated SQL>
+Result (<n> rows):
+  <table, max DISPLAY_ROWS rows>
+Assumptions: <from the model, e.g. "net of refunds; USD; excludes future-dated invoices">
+(<latency> ms, <input>/<output> tokens)
+```
+
+## LLM call
+- Provider: Anthropic Messages API. Config: `ANTHROPIC_API_KEY`, `LLM_MODEL` (default
+  `claude-sonnet-5-5`), `LLM_MAX_TOKENS` (default 1024), temperature 0.
+- System prompt is assembled from code, not hand-copied:
+  1. Role: "You translate finance questions into one DuckDB SQL query."
+  2. **Schema context** generated from a single schema dict in `agent/schema_context.py`: tables/views,
+     columns, types, one-line descriptions, canonical category values.
+  3. **Metric rules** (from spec 02): use `revenue_events` for revenue, `accounts` for
+     MRR/churn/per-account questions. All money is `amount_usd`. Never sum `amount_local`.
+     Exclude `is_future_dated` rows. "Revenue" means net of refunds unless the user says gross.
+  4. Two or three few-shot examples (question → SQL) that do **not** duplicate eval questions verbatim.
+- Response format (JSON only):
+  `{"sql": "<one SELECT/WITH statement>", "assumptions": "<short text>"}` or
+  `{"sql": null, "cannot_answer": "<reason>"}` when the data can't answer it (e.g. historical MRR).
+- Invalid JSON → one retry with a correction message → else a clear error.
+
+## Guardrails
+1. **Statement check** (`sql_guard.py`): exactly one statement. It must start with `SELECT` or `WITH`.
+   Reject if it contains any of: `INSERT UPDATE DELETE DROP CREATE ALTER ATTACH DETACH COPY
+   EXPORT IMPORT PRAGMA INSTALL LOAD SET CALL` or file/table functions `read_csv read_parquet
+   read_json glob`. Rejection → error shown to the user. No execution.
+2. **Connection hardening** (the real guard): `duckdb.connect(DB_PATH, read_only=True,
+   config={"enable_external_access": False})`.
+3. **Row cap**: fetch at most `MAX_ROWS` (default 200). Display `DISPLAY_ROWS` (default 20).
+4. **Execution error** → one retry: send the SQL and the DuckDB error back to the model. A second failure
+   → show the error and the last SQL. Exit code 1 for `ask`.
+5. Questions over `MAX_QUESTION_CHARS` (default 500) or empty → rejected before any API call.
+
+## Errors and config
+- Missing `ANTHROPIC_API_KEY` → message "Set ANTHROPIC_API_KEY in .env (see .env.example)", exit 2.
+- Missing DB → build automatically, logging that it did so.
+- All settings come from `app/config.py` (env + `.env` via python-dotenv), with defaults:
+  `DATA_PATH=data/cloudnova_invoices.csv`, `DB_PATH=data/cloudnova.duckdb`,
+  `AS_OF_DATE=2026-12-11`, `LOCAL_PER_USD` fixed in config, `LOG_PATH=logs/queries.jsonl`.
+
+## Observability (bonus: cost/latency)
+Append one JSON line per question to `LOG_PATH`: timestamp, question, sql, ok/error, retries,
+latency_ms, input_tokens, output_tokens. Never log the API key.

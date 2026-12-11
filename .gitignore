@@ -1,0 +1,25 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# generated
+data/*.duckdb
+data/*.duckdb.wal
+logs/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# original Word copies of the brief (markdown version lives in data/)
+*.docx
