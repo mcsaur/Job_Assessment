@@ -72,6 +72,27 @@ Full evidence is in `specs/00-assumptions.md`.
 
 ## Eval results
 
+**Run 2 (2026-12-12, after the net-vs-gross fix): 7 PASS, 1 XPASS, 0 FAIL.**
+27,202 input / 1,596 output tokens in total (about 3,400 input and 200 output per question),
+1.3–2.4 s per question.
+
+| ID | Question | Expected | Actual | Status |
+|---|---|---|---|---|
+| E1 | Recognized revenue 2024 | 27,823,962.36 | 27,823,962.36 | PASS |
+| E2 | Region with highest avg MRR | APAC | APAC | PASS |
+| E3 | Refunds given back | 7,770,663.37 | 7,770,663.37 | PASS |
+| E4 | Enterprise churn rate | 0.2192 | 0.2192 | PASS |
+| E5 | Starter churn rate | 0.1883 | 0.1883 | PASS |
+| E6 | Top 5 accounts by revenue | ACC-9893, ACC-3142, ACC-1214, ACC-6728, ACC-7509 | same order | PASS |
+| E7 | Pending/failed exposed $ | 26,181,060.98 | 26,181,060.98 | PASS |
+| E8 | MRR at end of 2023 (expected fail) | refuse (`sql: null`) | refused | XPASS |
+
+**About E8:** it is still marked expected-fail, though the model has refused correctly in both
+runs. Two runs are not enough to trust it. The risk is real: a model that writes "sum `mrr_usd`
+for invoices up to 2023" gets a confident-looking number that means nothing, and one sentence
+in the prompt is the only thing preventing that. Paraphrases of the question ("MRR last
+December", "MRR trend") are untested.
+
 **Run 1 (2026-12-12, `claude-sonnet-5-5`, effort `medium`):** 6 PASS, 1 FAIL, 1 XPASS.
 25,378 input / 1,508 output tokens in total, 1.4–3.3 s per question.
 
@@ -105,8 +126,8 @@ Full evidence is in `specs/00-assumptions.md`.
 
 ## Next steps
 
-- Re-run `python -m evals` after the net-vs-gross prompt change and add it as run 2 below.
-- If E8 keeps refusing correctly across runs, make it a must-pass case instead of expected-fail.
+- Run the evals several times per change and report pass rates, not single runs. If E8 holds,
+  make it a must-pass case and add paraphrased historical-MRR questions as new expected-fails.
 - Add more eval cases (paraphrases, gross vs net, multi-region), and repeat runs to measure
   stability.
 - Show the model's assumptions next to the agent's view choice, and warn when a query touches

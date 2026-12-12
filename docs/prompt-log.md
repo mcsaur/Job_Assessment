@@ -55,3 +55,8 @@ How AI was steered on this build, and where its suggestions were overridden.
    revenue totals return net, gross and refunds. Then the prompt rule and the revenue few-shot
    example were updated to match. An offline test checks the few-shot SQL runs and that
    net = gross + refunds.
+
+4. **Eval run 2** (run by the user after the net-vs-gross fix): 7 PASS, 1 XPASS, 0 FAIL.
+   E1 now returns net $27,823,962.36. **Decision:** E8 stays expected-fail despite two correct
+   refusals, because two runs are too few to trust it and its paraphrases are untested.
+   Recorded in the README.
