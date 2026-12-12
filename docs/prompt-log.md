@@ -32,3 +32,15 @@ How AI was steered on this build, and where its suggestions were overridden.
    01 §4.1 defines it on the raw columns; result is identical.
    **Stopped before the agent:** spec 03 asks for `temperature 0` on `claude-sonnet-5-5`, which
    the API rejects (non-default sampling → 400 on that model). Spec change proposed, awaiting approval.
+
+2. **Prompt:** "Yes, update the spec and continue."
+   **Outcome:** Spec 03 changed first (own commit): no temperature; structured outputs enforce the
+   JSON contract; effort `medium`; max tokens 4096; server-side refusal fallback. Then built
+   the agent (schema dict → prompt, SQL guard, read-only connection, retries, JSONL log), the eval
+   harness with pandas golden values, CI, and README.
+   **Kept / changed:** a pytest check that the schema dict matches the built DB caught
+   `list_price_usd` stored as BIGINT vs documented INTEGER. Fixed in the pipeline, not the dict.
+   **Interpretations (spec 04 silent):** `column:` is a regex over result column names (the model
+   chooses aliases); churn accepts fraction or percent.
+   **Not done:** `python -m evals` not run (no API key in the build environment). `.env.example`
+   not updated with `LLM_EFFORT` (project deny rule blocks reading `.env.*`).
