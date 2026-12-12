@@ -40,7 +40,15 @@ Assumptions: <from the model, e.g. "net of refunds; USD; excludes future-dated i
      columns, types, one-line descriptions, canonical category values.
   3. **Metric rules** (from spec 02): use `revenue_events` for revenue, `accounts` for
      MRR/churn/per-account questions. All money is `amount_usd`. Never sum `amount_local`.
-     Exclude `is_future_dated` rows. "Revenue" means net of refunds unless the user says gross.
+     Exclude `is_future_dated` rows.
+     - **Net vs gross (00-A7):** "revenue" means net of refunds. Only the explicit word "gross"
+       switches to gross. Phrases such as "paid invoices", "recognized revenue" or "revenue from
+       paid invoices" still mean net, because refunds net against paid revenue under the
+       business rules.
+     - **Revenue totals show all three figures:** a question asking for a revenue total returns
+       net recognized revenue as the **first column**, then gross paid (`status = 'paid'`) and
+       refunds (as a negative amount) as additional columns, so the reader always sees which
+       figure is which. A question that explicitly asks for gross returns gross first.
   4. Two or three few-shot examples (question → SQL) that do **not** duplicate eval questions verbatim.
 - Response format (JSON only, enforced by the schema; all three keys always present):
   `{"sql": "<one SELECT/WITH statement>", "assumptions": "<short text>", "cannot_answer": null}` or
@@ -71,3 +79,9 @@ Assumptions: <from the model, e.g. "net of refunds; USD; excludes future-dated i
 ## Observability (bonus: cost/latency)
 Append one JSON line per question to `LOG_PATH`: timestamp, question, sql, ok/error, retries,
 latency_ms, input_tokens, output_tokens. Never log the API key.
+
+## Change log
+| Date | Change | Why |
+|---|---|---|
+| 2026-12-12 | Removed `temperature 0`; added structured outputs, `LLM_EFFORT` (default `medium`), `LLM_MAX_TOKENS` 4096, server-side refusal fallback. | `claude-sonnet-5-5` rejects non-default sampling parameters (400). |
+| 2026-12-12 | Metric rules: only the word "gross" means gross; "paid invoices" / "recognized revenue" mean net. Revenue totals return net first, then gross paid and refunds. | First live eval run: E1 ("recognized revenue … for paid invoices in 2024") returned gross paid $29,595,624.38 instead of net $27,823,962.36. The gap is exactly the 2024 refunds ($1,771,662.02). The model read "for paid invoices" as a request for gross, and showed only one figure, contrary to 00-A7. |
