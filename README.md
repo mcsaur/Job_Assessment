@@ -19,6 +19,9 @@ python -m evals                 # NL->SQL evals vs golden answers (needs key)
 
 ## How it works
 
+Full architecture diagram: [`docs/architecture.md`](docs/architecture.md) (Mermaid; PNG copy in
+`docs/architecture.png`). In short:
+
 ```
 data/cloudnova_invoices.csv
   └─ app/pipeline: load → exact dedup → normalize → validate → near-dup resolve → derive
