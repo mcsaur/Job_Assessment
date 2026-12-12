@@ -25,7 +25,15 @@ Assumptions: <from the model, e.g. "net of refunds; USD; excludes future-dated i
 
 ## LLM call
 - Provider: Anthropic Messages API. Config: `ANTHROPIC_API_KEY`, `LLM_MODEL` (default
-  `claude-sonnet-5-5`), `LLM_MAX_TOKENS` (default 1024), temperature 0.
+  `claude-sonnet-5-5`), `LLM_MAX_TOKENS` (default 4096), `LLM_EFFORT` (default `medium`).
+- **No `temperature`.** `claude-sonnet-5-5` rejects non-default sampling parameters with a 400
+  (spec originally said temperature 0; changed 2026-12-12). Output consistency comes from
+  structured outputs instead: `output_config.format` with a JSON schema enforces the response
+  shape below.
+- Thinking stays at the model default (adaptive). Depth is controlled by `output_config.effort`
+  (`LLM_EFFORT`). Thinking tokens count against `LLM_MAX_TOKENS`, hence 4096.
+- Server-side refusal fallback on: beta `server-side-fallback-2026-07-01`, `fallbacks: "default"`.
+  A final `stop_reason == "refusal"` is shown as an error (exit 1), never as an answer.
 - System prompt is assembled from code, not hand-copied:
   1. Role: "You translate finance questions into one DuckDB SQL query."
   2. **Schema context** generated from a single schema dict in `agent/schema_context.py`: tables/views,
@@ -34,10 +42,12 @@ Assumptions: <from the model, e.g. "net of refunds; USD; excludes future-dated i
      MRR/churn/per-account questions. All money is `amount_usd`. Never sum `amount_local`.
      Exclude `is_future_dated` rows. "Revenue" means net of refunds unless the user says gross.
   4. Two or three few-shot examples (question → SQL) that do **not** duplicate eval questions verbatim.
-- Response format (JSON only):
-  `{"sql": "<one SELECT/WITH statement>", "assumptions": "<short text>"}` or
-  `{"sql": null, "cannot_answer": "<reason>"}` when the data can't answer it (e.g. historical MRR).
-- Invalid JSON → one retry with a correction message → else a clear error.
+- Response format (JSON only, enforced by the schema; all three keys always present):
+  `{"sql": "<one SELECT/WITH statement>", "assumptions": "<short text>", "cannot_answer": null}` or
+  `{"sql": null, "assumptions": "...", "cannot_answer": "<reason>"}` when the data can't answer it
+  (e.g. historical MRR).
+- Invalid JSON (should not happen with structured outputs; kept as a backstop) → one retry with a
+  correction message → else a clear error.
 
 ## Guardrails
 1. **Statement check** (`sql_guard.py`): exactly one statement. It must start with `SELECT` or `WITH`.
