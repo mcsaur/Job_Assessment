@@ -183,3 +183,20 @@ def test_render_and_log(agent_settings, tmp_path):
     rec = json.loads(s.log_path.read_text().strip())
     assert rec["ok"] and rec["sql"] == "SELECT 1.5 AS x"
     assert not any("key" in k.lower() for k in rec)
+
+
+def test_few_shot_sql_is_valid_and_net_first(con):
+    """Every few-shot SQL passes the guard and runs; revenue example returns net, gross, refunds
+    with net = gross + refunds (spec 03 metric rules, net vs gross)."""
+    from app.agent.prompt import FEW_SHOTS, METRIC_RULES
+    shots = [json.loads(line) for line in FEW_SHOTS.splitlines() if line.startswith("{")]
+    assert any(s["sql"] is None for s in shots)
+    for s in shots:
+        if s["sql"]:
+            con.execute(check_sql(s["sql"])).fetchall()
+    rev = next(s for s in shots if "revenue_events" in (s["sql"] or ""))
+    cur = con.execute(rev["sql"])
+    assert [d[0] for d in cur.description] == ["net_revenue_usd", "gross_paid_usd", "refunds_usd"]
+    net, gross, refunds = cur.fetchone()
+    assert net == gross + refunds and refunds < 0
+    assert 'Only the explicit word "gross"' in METRIC_RULES and '"paid invoices"' in METRIC_RULES

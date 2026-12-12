@@ -14,8 +14,12 @@ ROLE = "You translate finance questions into one DuckDB SQL query."
 METRIC_RULES = """\
 Rules (these come from the finance team's metric definitions; follow them exactly):
 - Revenue questions: query the revenue_events view. "Revenue" means NET recognized revenue
-  (paid plus negative refunds) unless the user explicitly says gross; gross paid is
-  revenue_events WHERE status = 'paid'.
+  (paid plus negative refunds). Only the explicit word "gross" switches to gross. Phrases like
+  "paid invoices", "recognized revenue" or "revenue from paid invoices" still mean NET, because
+  refunds net against paid revenue.
+- A revenue total returns three columns: net_revenue_usd FIRST, then gross_paid_usd
+  (status = 'paid') and refunds_usd (negative). If the user explicitly asks for gross, put
+  gross_paid_usd first.
 - MRR, churn, active accounts, and anything per account (rankings, top accounts): use the
   accounts view. An account is account_id, never account_name. Current MRR is
   SUM(accounts.mrr_usd) over active accounts. Churn rate = AVG(CAST(churned AS INT)) over accounts.
@@ -37,8 +41,8 @@ Rules (these come from the finance team's metric definitions; follow them exactl
 
 FEW_SHOTS = """\
 Examples:
-Q: What was net revenue from EMEA in 2023?
-{"sql": "SELECT ROUND(SUM(amount_usd), 2) AS net_revenue_usd FROM revenue_events WHERE region = 'EMEA' AND year(invoice_date) = 2023", "assumptions": "Net of refunds; USD; excludes future-dated invoices.", "cannot_answer": null}
+Q: How much revenue did we bring in from EMEA in 2023?
+{"sql": "SELECT ROUND(SUM(amount_usd), 2) AS net_revenue_usd, ROUND(SUM(amount_usd) FILTER (WHERE status = 'paid'), 2) AS gross_paid_usd, ROUND(SUM(amount_usd) FILTER (WHERE status = 'refunded'), 2) AS refunds_usd FROM revenue_events WHERE region = 'EMEA' AND year(invoice_date) = 2023", "assumptions": "Net of refunds (first column), with gross paid and refunds alongside; USD; excludes future-dated invoices.", "cannot_answer": null}
 
 Q: How many active Pro accounts do we have, and what is their total MRR?
 {"sql": "SELECT COUNT(*) AS active_pro_accounts, ROUND(SUM(mrr_usd), 2) AS total_mrr_usd FROM accounts WHERE plan = 'pro' AND is_active", "assumptions": "Account = account_id; plan and churn from latest invoice; current MRR.", "cannot_answer": null}
