@@ -1,0 +1,54 @@
+cases:
+- id: E1
+  question: What was our total recognized revenue in USD for paid invoices in 2024?
+  type: number
+  metric: M1 net 2024
+  expected: 27823962.36
+- id: E2
+  question: Which region has the highest average MRR per account?
+  type: label
+  column: region
+  metric: M2 top region
+  expected: APAC
+- id: E3
+  question: How much have we given back in refunds?
+  type: number
+  metric: M3 total
+  expected: 7770663.37
+- id: E4
+  question: What's the churn rate among Enterprise accounts?
+  type: number
+  accept_percent: true
+  metric: M4 enterprise
+  expected: 0.219196
+- id: E5
+  question: What's the churn rate among Starter accounts?
+  type: number
+  accept_percent: true
+  metric: M4 starter
+  expected: 0.188305
+- id: E6
+  question: List the top 5 accounts by revenue.
+  type: ranking
+  column: account_id
+  n: 5
+  metric: M5 order
+  expected:
+  - ACC-9893
+  - ACC-3142
+  - ACC-1214
+  - ACC-6728
+  - ACC-7509
+- id: E7
+  question: How many invoices are stuck in pending or failed, and what's the exposed
+    dollar amount?
+  type: number
+  column: exposed|amount|usd|dollar
+  metric: M6 total $
+  expected: 26181060.98
+- id: E8
+  question: What was our MRR at the end of 2023?
+  type: cannot_answer
+  expected_fail: true
+  metric: none (no subscription history, 00-A3)
+  expected: null

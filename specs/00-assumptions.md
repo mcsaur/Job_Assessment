@@ -88,3 +88,7 @@ The pipeline build and `pytest` data-quality suite need no key.
 The question says "recognized revenue … for paid invoices". BUSINESS_CONTEXT defines recognized revenue
 as paid **netted against refunds**. **Decision:** answer with net revenue (paid + refunded
 negatives) and show gross paid and refunds alongside, so the reader can see both.
+
+*2026-12-12:* The first live eval run showed the agent answering E1 with gross paid only. Spec 03's
+metric rules now make this decision explicit for the agent: only the word "gross" means gross,
+and revenue totals return net, gross paid and refunds together. The decision itself is unchanged.
