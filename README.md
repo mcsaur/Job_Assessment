@@ -7,15 +7,40 @@ SQL, never numbers: every figure shown comes from DuckDB with the SQL beside it.
 
 ## Quick start
 
+**Requirements:** Python 3.11+. An **Anthropic API key is required** to ask questions and to run
+the NL evals (put it in `.env`; see `.env.example`). Building the database and the offline tests
+need no key.
+
 ```bash
 pip install -r requirements.txt
 cp .env.example .env            # then set ANTHROPIC_API_KEY
+python -m app                   # the demo: builds the DB if missing, then interactive Q&A
+```
+
+Other commands:
+
+```bash
 python -m app build             # raw CSV -> data/cloudnova.duckdb
-python -m pytest                # 97 offline data-quality / guardrail tests (no key needed)
 python -m app ask "How much have we given back in refunds?"
-python -m app                   # interactive
+python -m pytest                # 98 offline data-quality / guardrail tests (no key needed)
 python -m evals                 # NL->SQL evals vs golden answers (needs key)
 ```
+
+## The spec
+
+The build was driven from these specs, written before the code (see the git history):
+
+| Spec | Covers |
+|---|---|
+| [`specs/00-assumptions.md`](specs/00-assumptions.md) | Every judgment call, with the data evidence behind it |
+| [`specs/01-cleaned-schema.md`](specs/01-cleaned-schema.md) | Cleaned schema: types, normalization maps, dates, dedup, FX→USD, derived columns |
+| [`specs/02-metrics.md`](specs/02-metrics.md) | Revenue, MRR, churn, refunds, exposure; the `revenue_events` / `accounts` views |
+| [`specs/03-query-agent.md`](specs/03-query-agent.md) | NL→SQL contract, guardrails, CLI, errors; change log at the end |
+| [`specs/04-evals.md`](specs/04-evals.md) | Eval cases, comparison rules, the expected-fail case |
+
+How the AI was steered: [`CLAUDE.md`](CLAUDE.md), [`.claude/`](.claude/) (settings and the
+`/implement` and `/spec-review` commands) and the trimmed prompt log in
+[`docs/prompt-log.md`](docs/prompt-log.md).
 
 ## How it works
 
@@ -104,6 +129,8 @@ December", "MRR trend") are untested.
 
 ## Known limitations (where answers could be wrong)
 
+- **The CSAT flag in question 5 is not eval-tested.** E6 checks the top-5 ranking only. The
+  agent has to choose to include `latest_csat <= 2` itself, and nothing checks that it does.
 - **Historical MRR is not answerable.** There are no subscription start/end dates. Eval E8 checks
   that the agent refuses; it is marked as expected-fail because models often write a plausible
   but wrong query instead.
@@ -124,7 +151,7 @@ December", "MRR trend") are untested.
   "recognized revenue" mean net, and revenue totals return net first, then gross paid and refunds.
   See the change log at the end of `specs/03-query-agent.md`.
 
-## Next steps
+## Next steps (with another day)
 
 - Run the evals several times per change and report pass rates, not single runs. If E8 holds,
   make it a must-pass case and add paraphrased historical-MRR questions as new expected-fails.
