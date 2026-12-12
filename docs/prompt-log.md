@@ -22,3 +22,13 @@ How AI was steered on this build, and where its suggestions were overridden.
 
 ## Session 2 — build (Claude Code)
 <!-- Append: prompt → what the AI produced → what you kept, changed or rejected and why. -->
+
+1. **Prompt:** "Review the specs and let's start building out the project."
+   **Outcome:** Re-profiled the raw CSV before coding. Every count in specs 00/01 reproduced
+   (5,125 → 5,043 → 5,000; 43 near-dups / 16 conflicts; FX ratio 1.080 / 1.270; 239 dash dates,
+   151 day > 12, 88 ambiguous; 2 sign anomalies, both resolved by dedup). Built load → clean →
+   dedup → model + `revenue_events` / `accounts` views and a 60-assertion pytest DQ suite.
+   **Deviation:** exact-duplicate drop runs right after load (before normalization), because
+   01 §4.1 defines it on the raw columns; result is identical.
+   **Stopped before the agent:** spec 03 asks for `temperature 0` on `claude-sonnet-5-5`, which
+   the API rejects (non-default sampling → 400 on that model). Spec change proposed, awaiting approval.
