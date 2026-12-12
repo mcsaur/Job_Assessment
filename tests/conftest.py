@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import dataclasses
 
-import duckdb
 import pandas as pd
 import pytest
 
 from app.config import get_settings
+from app.agent.sql_guard import connect_readonly
 from app.pipeline import load, model
 
 
@@ -40,6 +40,6 @@ def audit(frames) -> pd.DataFrame:
 @pytest.fixture(scope="session")
 def con(settings, frames):
     model.write_db(frames[0], frames[1], settings.db_path)
-    c = duckdb.connect(str(settings.db_path), read_only=True)
+    c = connect_readonly(settings.db_path)  # same config the agent uses
     yield c
     c.close()
