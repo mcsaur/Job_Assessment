@@ -44,3 +44,14 @@ How AI was steered on this build, and where its suggestions were overridden.
    chooses aliases); churn accepts fraction or percent.
    **Not done:** `python -m evals` not run (no API key in the build environment). `.env.example`
    not updated with `LLM_EFFORT` (project deny rule blocks reading `.env.*`).
+
+3. **Prompt:** "Where did the actual [E1] come from … did it not take into account the discount?"
+   **Outcome:** Eval run 1 (run by the user): 6 PASS, 1 FAIL (E1), 1 XPASS (E8). E1's answer was
+   gross paid 2024 ($29,595,624.38); net is $27,823,962.36; the gap is exactly the 2024 refunds
+   ($1,771,662.02). The discount was ruled out: 2024 paid amounts equal the post-discount price
+   rule (pre-discount would be $31,093,624), and there are 0 amount mismatches.
+   **Decision:** kept 00-A7 (net). Did not change the golden value to match the model. Spec 03
+   was updated first (commit of its own, with a change log): only "gross" means gross, and
+   revenue totals return net, gross and refunds. Then the prompt rule and the revenue few-shot
+   example were updated to match. An offline test checks the few-shot SQL runs and that
+   net = gross + refunds.

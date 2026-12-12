@@ -67,6 +67,17 @@ Full evidence is in `specs/00-assumptions.md`.
 - **Future-dated invoices** (87, dated after 2026-12-11) stay in the table but are excluded from
   every metric.
 
+## Eval results
+
+**Run 1 (2026-12-12, `claude-sonnet-5-5`, effort `medium`):** 6 PASS, 1 FAIL, 1 XPASS.
+25,378 input / 1,508 output tokens in total, 1.4–3.3 s per question.
+
+| ID | Status | Note |
+|---|---|---|
+| E1 | FAIL | Returned **gross** paid $29,595,624.38, not net $27,823,962.36. The gap is exactly the 2024 refunds ($1,771,662.02). The discount was not the cause: ledger amounts already include it. The model read "for paid invoices" as a request for gross. Fixed by clarifying spec 03 and the prompt. |
+| E2–E7 | PASS | |
+| E8 | XPASS | Correctly refused historical MRR (`sql: null`). |
+
 ## Known limitations (where answers could be wrong)
 
 - **Historical MRR is not answerable.** There are no subscription start/end dates. Eval E8 checks
@@ -85,11 +96,14 @@ Full evidence is in `specs/00-assumptions.md`.
 - **Spec 03:** `temperature 0` replaced by structured outputs (`output_config.format`). The
   configured model rejects non-default sampling parameters. Also: effort `medium`, max tokens
   4096 (thinking tokens count against it), and server-side refusal fallback.
+- **Spec 03 (after eval run 1):** only the word "gross" means gross. "Paid invoices" and
+  "recognized revenue" mean net, and revenue totals return net first, then gross paid and refunds.
+  See the change log at the end of `specs/03-query-agent.md`.
 
 ## Next steps
 
-- Run `python -m evals` with a key and record the pass/fail table here. (Not yet run: the build
-  environment had no API key.)
+- Re-run `python -m evals` after the net-vs-gross prompt change and add it as run 2 below.
+- If E8 keeps refusing correctly across runs, make it a must-pass case instead of expected-fail.
 - Add more eval cases (paraphrases, gross vs net, multi-region), and repeat runs to measure
   stability.
 - Show the model's assumptions next to the agent's view choice, and warn when a query touches
