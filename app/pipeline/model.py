@@ -137,7 +137,9 @@ def write_db(invoices: pd.DataFrame, audit: pd.DataFrame, db_path: Path) -> None
                 CAST(seats AS INTEGER) AS seats,
                 CAST(discount_pct AS INTEGER) AS discount_pct,
                 CAST(csat_score AS INTEGER) AS csat_score,
-                CAST(support_tickets AS INTEGER) AS support_tickets
+                CAST(support_tickets AS INTEGER) AS support_tickets,
+                CAST(list_price_usd AS INTEGER) AS list_price_usd,
+                CAST(billed_months AS INTEGER) AS billed_months
             ) FROM staged
         """)
         con.execute("ALTER TABLE invoices ADD PRIMARY KEY (invoice_id)")

@@ -36,6 +36,7 @@ class Settings:
     anthropic_api_key: str | None
     llm_model: str
     llm_max_tokens: int
+    llm_effort: str
     max_rows: int
     display_rows: int
     max_question_chars: int
@@ -52,7 +53,8 @@ def get_settings() -> Settings:
         as_of_date=date.fromisoformat(os.getenv("AS_OF_DATE", "2026-12-11")),
         anthropic_api_key=os.getenv("ANTHROPIC_API_KEY") or None,
         llm_model=os.getenv("LLM_MODEL", "claude-sonnet-5-5"),
-        llm_max_tokens=int(os.getenv("LLM_MAX_TOKENS", "1024")),
+        llm_max_tokens=int(os.getenv("LLM_MAX_TOKENS", "4096")),
+        llm_effort=os.getenv("LLM_EFFORT", "medium"),
         max_rows=int(os.getenv("MAX_ROWS", "200")),
         display_rows=int(os.getenv("DISPLAY_ROWS", "20")),
         max_question_chars=int(os.getenv("MAX_QUESTION_CHARS", "500")),
